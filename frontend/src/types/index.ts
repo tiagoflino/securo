@@ -180,6 +180,26 @@ export interface WorkspaceMember {
   joined_at: string
 }
 
+/** A pending invitation, as the workspace owner sees it (ADR 0062). `link` is
+ *  only set when the instance can't send email, for the owner to pass on. */
+export interface WorkspaceInvitation {
+  id: string
+  email: string
+  role: WorkspaceRole
+  created_at: string
+  expires_at: string
+  link: string | null
+}
+
+/** What the holder of an invitation link sees before accepting it. */
+export interface InvitationPreview {
+  workspace_name: string
+  invited_by: string | null
+  email: string
+  role: WorkspaceRole
+  expires_at: string
+}
+
 export interface UserPreferences {
   language?: string
   date_format?: string
@@ -1850,6 +1870,18 @@ export interface PortfolioPerformancePoint {
   benchmarks: Record<string, number>
 }
 
+export interface PortfolioRisk {
+  start_date: string
+  observations: number
+  annualized_return: number | null
+  annualized_volatility: number | null
+  max_drawdown: number | null
+  current_drawdown: number | null
+  sharpe: number | null
+  sortino: number | null
+  calmar: number | null
+}
+
 export interface BenchmarkPerformance {
   key: string
   symbol: string
@@ -1860,6 +1892,7 @@ export interface BenchmarkPerformance {
   // First date this benchmark is compared from. Later than the response's
   // start_date when the benchmark's history begins after the portfolio's.
   start_date: string | null
+  risk?: PortfolioRisk | null
 }
 
 export interface HoldingTradeImport {
@@ -1892,6 +1925,7 @@ export interface PortfolioPerformance {
   benchmarks: BenchmarkPerformance[]
   points: PortfolioPerformancePoint[]
   money_weighted?: MoneyWeightedSeries | null
+  risk?: PortfolioRisk | null
 }
 
 export interface AssetPriceRefreshResult {
