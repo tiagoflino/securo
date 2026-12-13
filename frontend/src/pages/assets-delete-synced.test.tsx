@@ -9,6 +9,7 @@ import type { Asset } from '@/types'
 const api = vi.hoisted(() => ({
   assets: { list: vi.fn(), archivedCount: vi.fn(), portfolioTrend: vi.fn(), delete: vi.fn() },
   assetGroups: { list: vi.fn() },
+  assetClasses: { list: vi.fn() },
   currencies: { list: vi.fn() },
   fxRates: { status: vi.fn() },
 }))
@@ -57,6 +58,7 @@ beforeEach(() => {
   api.assets.portfolioTrend.mockResolvedValue({ assets: [], trend: [], total: 0 })
   api.assets.delete.mockResolvedValue(undefined)
   api.assetGroups.list.mockResolvedValue([])
+  api.assetClasses.list.mockResolvedValue({ classes: [], total_value_primary: 0, unclassified_value_primary: 0, unclassified_percentage: 0 })
   api.currencies.list.mockResolvedValue([])
   api.fxRates.status.mockResolvedValue({ configured: false })
 })

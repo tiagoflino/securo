@@ -7,6 +7,7 @@ import { renderWithProviders, t } from '@/test/utils'
 const api = vi.hoisted(() => ({
   assets: { list: vi.fn(), archivedCount: vi.fn(), portfolioTrend: vi.fn(), portfolioInvested: vi.fn() },
   assetGroups: { list: vi.fn() },
+  assetClasses: { list: vi.fn() },
   currencies: { list: vi.fn() },
   fxRates: { status: vi.fn() },
 }))
@@ -57,6 +58,7 @@ beforeEach(() => {
   api.assets.portfolioTrend.mockResolvedValue(TREND)
   api.assets.portfolioInvested.mockResolvedValue([{ date: '2026-01-01', amount: 1000 }])
   api.assetGroups.list.mockResolvedValue([])
+  api.assetClasses.list.mockResolvedValue({ classes: [], total_value_primary: 0, unclassified_value_primary: 0, unclassified_percentage: 0 })
   api.currencies.list.mockResolvedValue([])
   api.fxRates.status.mockResolvedValue({ configured: false })
 })
