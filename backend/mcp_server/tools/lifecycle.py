@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.asset_group import AssetGroup
 from app.models.user import User
+from app.models.workspace import Workspace
 from app.services import (
+    asset_class_service,
     asset_service,
     asset_transaction_service,
     budget_service,
@@ -170,6 +172,31 @@ async def list_assets(
             "is_archived": bool(d.get("is_archived", False)),
         })
     return {"items": items, "total": len(items), "primary_currency": primary_currency}
+
+
+@tool(
+    name="list_asset_classes",
+    description=(
+        "Read the portfolio's user-defined asset classes, target allocation and "
+        "current allocation in the workspace currency. Includes unclassified "
+        "holdings as a separate total, so percentages reconcile with the whole "
+        "visible portfolio. Use for questions about allocation drift, targets "
+        "or how much of the portfolio has not been classified."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "assets"],
+)
+async def list_asset_classes(
+    *, session: AsyncSession, ctx: CallContext
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    workspace = await session.get(Workspace, ws_id)
+    if workspace is None:
+        raise ValueError("No workspace available for this user")
+    allocation = await asset_class_service.get_classes(
+        session, ws_id, workspace.default_currency
+    )
+    return allocation.model_dump(mode="json")
 
 
 @tool(
