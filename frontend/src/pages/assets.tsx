@@ -1981,7 +1981,7 @@ export default function AssetsPage() {
         isLoading={assetClassesQuery.isLoading}
         isError={assetClassesQuery.isError}
         onRetry={() => void assetClassesQuery.refetch()}
-        currency={workspace?.default_currency ?? userCurrency}
+        currency={userCurrency}
         locale={locale}
         mask={mask}
         canWrite={canWrite}

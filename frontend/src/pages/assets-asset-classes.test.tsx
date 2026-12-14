@@ -130,6 +130,7 @@ describe('Asset classes on the Assets page', () => {
 
     expect(await screen.findByText('Equities')).toBeVisible()
     expect(screen.getByTestId('asset-classes-card')).toBeVisible()
+    expect(screen.getByTestId('asset-class-unclassified-row')).toHaveTextContent('$400.00')
     await user.click(await screen.findByText('Apple Inc.'))
 
     const select = await screen.findByRole('combobox', {
