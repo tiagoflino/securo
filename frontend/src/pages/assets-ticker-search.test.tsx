@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
     marketQuote: vi.fn(),
   },
   assetGroups: { list: vi.fn() },
+  assetClasses: { list: vi.fn() },
   currencies: { list: vi.fn() },
   fxRates: { status: vi.fn() },
 }))
@@ -47,6 +48,7 @@ beforeEach(() => {
   api.assets.portfolioTrend.mockResolvedValue({ assets: [], trend: [], total: 0 })
   api.assets.marketSearch.mockResolvedValue([])
   api.assetGroups.list.mockResolvedValue([])
+  api.assetClasses.list.mockResolvedValue({ classes: [], total_value_primary: 0, unclassified_value_primary: 0, unclassified_percentage: 0 })
   api.currencies.list.mockResolvedValue([])
   api.fxRates.status.mockResolvedValue({ configured: false })
 })

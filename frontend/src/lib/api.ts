@@ -108,6 +108,9 @@ import type {
   WorkspaceRole,
   ArchivedAssetCounts,
   Asset,
+  AssetClass,
+  AssetClassAllocation,
+  AssetClassInput,
   AssetGroup,
   AssetImportPreview,
   AssetImportResult,
@@ -2140,6 +2143,28 @@ export const assets = {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+  },
+}
+
+// Workspace-owned strategy classes, independent of wallets.
+export const assetClasses = {
+  list: async (): Promise<AssetClassAllocation> => {
+    const { data } = await api.get('/asset-classes')
+    return data
+  },
+  create: async (item: AssetClassInput): Promise<AssetClass> => {
+    const { data } = await api.post('/asset-classes', item)
+    return data
+  },
+  update: async (id: string, item: Partial<AssetClassInput>): Promise<AssetClass> => {
+    const { data } = await api.patch(`/asset-classes/${id}`, item)
+    return data
+  },
+  reorder: async (classIds: string[]): Promise<void> => {
+    await api.put('/asset-classes/order', { class_ids: classIds })
+  },
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/asset-classes/${id}`)
   },
 }
 

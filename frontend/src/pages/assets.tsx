@@ -42,6 +42,11 @@ import {
 } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { AssetRowContextMenu, AssetRowMenuButton, type AssetRowAction } from '@/components/asset-row-actions'
+import {
+  AssetClassAllocationCard,
+  AssetClassManagerDialog,
+  AssetClassSelect,
+} from '@/components/asset-classes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import type { Asset, AssetGroup, AssetTransaction, AssetValue, MarketSymbolMatch, MarketSymbolQuote, PortfolioInvestedPoint } from '@/types'
@@ -99,6 +104,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useCollapsedState } from '@/contexts/collapsed-state'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
+import { useAssetClasses } from '@/hooks/use-asset-classes'
 import { getAssetProfit } from '@/lib/asset-profit'
 import { getStaleProviderValueDate } from '@/lib/asset-provider-freshness'
 import { getAssetValuePrimary, getPortfolioShare, getPortfolioTotalPrimary } from '@/lib/asset-portfolio-share'
@@ -395,6 +401,7 @@ export default function AssetsPage() {
     queryFn: currenciesApi.list,
     staleTime: Infinity,
   })
+  const assetClassesQuery = useAssetClasses()
 
   // Reopen on the tab used last; `?tab=performance` links straight to one.
   const [activeTab, setActiveTabState] = useState<AssetsTab>(readInitialAssetsTab)
@@ -440,6 +447,7 @@ export default function AssetsPage() {
   const [walletFormName, setWalletFormName] = useState('')
   const [walletFormColor, setWalletFormColor] = useState('#0EA5E9')
   const [deletingWalletId, setDeletingWalletId] = useState<string | null>(null)
+  const [assetClassDialogOpen, setAssetClassDialogOpen] = useState(false)
   // Collapsed wallet IDs — default is expanded (empty set), user can collapse manually
   const [collapsedWallets, setCollapsedWallets] = useCollapsedState('wallets')
   // Asset being moved to a wallet (null = no picker open)
@@ -451,6 +459,7 @@ export default function AssetsPage() {
   const [formType, setFormType] = useState<string>('other')
   const [formCurrency, setFormCurrency] = useState(userCurrency)
   const [formGroupId, setFormGroupId] = useState<string>('')
+  const [formAssetClassId, setFormAssetClassId] = useState<string>('')
   const [formMethod, setFormMethod] = useState<string>('manual')
   // Tracks "+ New wallet" clicked from inside the asset dialog so the
   // newly-created wallet auto-fills the picker on success.
@@ -633,6 +642,7 @@ export default function AssetsPage() {
     queryClient.refetchQueries({ queryKey: ['portfolio-trend'] })
     queryClient.refetchQueries({ queryKey: ['asset-trend'] })
     queryClient.refetchQueries({ queryKey: ['dashboard'] })
+    queryClient.refetchQueries({ queryKey: ['asset-classes'] })
     queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
     // Days before a holding was added (ADR 0080) follow its trades and values.
     queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
@@ -852,6 +862,18 @@ export default function AssetsPage() {
     onError: (e) => toast.error(assetErrorMessage(e, t('common.error'))),
   })
 
+  // A class describes the strategy, not the provider record. It can therefore
+  // still be changed on a bank-synced holding whose edit form is read-only.
+  const assignAssetClassMutation = useMutation({
+    mutationFn: ({ id, classId }: { id: string; classId: string | null }) =>
+      assets.update(id, { asset_class_id: classId } as Partial<Asset>),
+    onSuccess: () => {
+      refetchAssetViews()
+      toast.success(t('assets.assetClassAssigned'))
+    },
+    onError: (e) => toast.error(assetErrorMessage(e, t('common.error'))),
+  })
+
   // Compute projected current value for growth_rule preview in the form
   const projectedGrowthValue = useMemo(() => {
     if (formMethod !== 'growth_rule') return null
@@ -1021,6 +1043,7 @@ export default function AssetsPage() {
     setFormType('other')
     setFormCurrency(userCurrency)
     setFormGroupId('')
+    setFormAssetClassId('')
     setFormMethod('manual')
     setFormPurchaseDate('')
     setFormPurchasePrice('')
@@ -1041,6 +1064,7 @@ export default function AssetsPage() {
     setFormType(asset.type)
     setFormCurrency(asset.currency)
     setFormGroupId(asset.group_id ?? '')
+    setFormAssetClassId(asset.asset_class_id ?? '')
     setFormMethod(asset.valuation_method)
     setFormPurchaseDate(asset.purchase_date ?? '')
     setFormPurchasePrice(asset.purchase_price?.toString() ?? '')
@@ -1085,6 +1109,7 @@ export default function AssetsPage() {
       type: formType,
       currency: formCurrency,
       group_id: formGroupId || null,
+      asset_class_id: formAssetClassId || null,
       // Only a create picks how the value is kept: an edit cannot change it
       // (the buttons are disabled and the service drops the field), so sending
       // the stored value back would only let a row outside the accepted set
@@ -1483,6 +1508,25 @@ export default function AssetsPage() {
               locale={locale}
               mask={mask}
             />
+          )}
+          {(assetClassesQuery.data?.classes.length ?? 0) > 0 && (
+            <div className="flex flex-col gap-2 border-b border-border bg-muted/10 px-4 py-3 sm:flex-row sm:items-center">
+              <Label htmlFor={`asset-class-${asset.id}`} className="sm:w-40">
+                {t('assets.assetClassAssignmentLabel')}
+              </Label>
+              <div className="sm:w-72">
+                <AssetClassSelect
+                  id={`asset-class-${asset.id}`}
+                  value={asset.asset_class_id ?? ''}
+                  classes={assetClassesQuery.data?.classes ?? []}
+                  disabled={!canWrite || assignAssetClassMutation.isPending}
+                  onChange={(classId) => assignAssetClassMutation.mutate({ id: asset.id, classId })}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {t('assets.assetClassAssignmentHint')}
+              </p>
+            </div>
           )}
           {isMarketPriced ? (
             <>
@@ -1993,6 +2037,18 @@ export default function AssetsPage() {
         </div>
       )}
 
+      <AssetClassAllocationCard
+        allocation={assetClassesQuery.data}
+        isLoading={assetClassesQuery.isLoading}
+        isError={assetClassesQuery.isError}
+        onRetry={() => void assetClassesQuery.refetch()}
+        currency={userCurrency}
+        locale={locale}
+        mask={mask}
+        canWrite={canWrite}
+        onManage={() => setAssetClassDialogOpen(true)}
+      />
+
       {/* Portfolio Chart */}
       {portfolioData && portfolioData.trend.length > 0 && (
         <PortfolioChart
@@ -2164,6 +2220,27 @@ export default function AssetsPage() {
                 ))}
               </select>
             </div>
+
+            {(assetClassesQuery.data?.classes.length ?? 0) > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="asset-class-form">{t('assets.assetClassAssignmentLabel')}</Label>
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-primary hover:underline"
+                    onClick={() => setAssetClassDialogOpen(true)}
+                  >
+                    {t('assets.assetClassesManage')}
+                  </button>
+                </div>
+                <AssetClassSelect
+                  id="asset-class-form"
+                  value={formAssetClassId}
+                  classes={assetClassesQuery.data?.classes ?? []}
+                  onChange={(classId) => setFormAssetClassId(classId ?? '')}
+                />
+              </div>
+            )}
 
             {/* Type + Currency */}
             <div className="grid grid-cols-2 gap-4">
@@ -2639,6 +2716,12 @@ export default function AssetsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AssetClassManagerDialog
+        open={assetClassDialogOpen}
+        onOpenChange={setAssetClassDialogOpen}
+        classes={assetClassesQuery.data?.classes ?? []}
+      />
 
       {/* Move Asset to Wallet Picker */}
       <LinkTickerDialog asset={linkingAsset} onClose={() => setLinkingAsset(null)} />

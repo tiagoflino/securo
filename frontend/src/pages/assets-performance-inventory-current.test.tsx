@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
     enableTradeImport: vi.fn(),
   },
   assetGroups: { list: vi.fn(), create: vi.fn() },
+  assetClasses: { list: vi.fn() },
   currencies: { list: vi.fn() },
   fxRates: { status: vi.fn() },
   connections: { sync: vi.fn() },
@@ -59,6 +60,7 @@ const perf = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.assetClasses.list.mockResolvedValue({ classes: [], total_value_primary: 0, unclassified_value_primary: 0, unclassified_percentage: 0 })
   localStorage.clear()
   localStorage.setItem('securo.assetsTab', 'performance')
   api.assets.archivedCount.mockResolvedValue({ count: 0, by_wallet: {}, ungrouped: 0 })

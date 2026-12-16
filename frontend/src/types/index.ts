@@ -1930,6 +1930,10 @@ export interface Asset {
   isin: string | null
   maturity_date: string | null
   group_id: string | null
+  /** Workspace-owned strategy class; independent of the wallet. */
+  asset_class_id?: string | null
+  /** "manual" while a person owns the assignment; provider classifiers can use another marker. */
+  asset_class_source?: string | null
   ticker: string | null
   ticker_exchange: string | null
   last_price: number | null
@@ -1950,6 +1954,36 @@ export interface Asset {
   average_sell_price?: number | null
   sold_cost?: number | null
   sale_proceeds?: number | null
+}
+
+export interface AssetClass {
+  id: string
+  user_id: string
+  name: string
+  icon: string
+  color: string
+  // Decimal fields arrive as strings in JSON from the API.
+  target_percentage: number | string | null
+  position: number
+  source: string
+  asset_count: number
+  current_value_primary: number
+  actual_percentage: number
+}
+
+export interface AssetClassAllocation {
+  classes: AssetClass[]
+  total_value_primary: number
+  unclassified_value_primary: number
+  unclassified_percentage: number
+}
+
+export interface AssetClassInput {
+  name: string
+  icon?: string
+  color?: string
+  target_percentage?: number | null
+  position?: number
 }
 
 /** One order read from a broker CSV, before it reaches a holding. */

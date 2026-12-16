@@ -9,6 +9,7 @@ import type { Asset, AssetGroup } from '@/types'
 const api = vi.hoisted(() => ({
   assets: { list: vi.fn(), archivedCount: vi.fn(), portfolioTrend: vi.fn() },
   assetGroups: { list: vi.fn(), create: vi.fn() },
+  assetClasses: { list: vi.fn() },
   currencies: { list: vi.fn() },
   fxRates: { status: vi.fn() },
 }))
@@ -51,6 +52,7 @@ const wallet2 = { id: 'wallet-2', name: 'Crypto', position: 1, color: '#111' } a
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.assetClasses.list.mockResolvedValue({ classes: [], total_value_primary: 0, unclassified_value_primary: 0, unclassified_percentage: 0 })
   localStorage.clear()
   localStorage.setItem('securo.assetsTab', 'performance')
   api.assets.archivedCount.mockResolvedValue({ count: 0, by_wallet: {}, ungrouped: 0 })
